@@ -955,3 +955,23 @@ html.motion-off .strip__set[aria-hidden] { display: none; }
 @media (max-width: 1000px) { .people--4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .people--4 { grid-template-columns: 1fr; } }
 @media (min-width: 1001px) { .people--4 .person .eyebrow { min-height: 5.1em; align-items: flex-start; } .people--4 .person .eyebrow::before { margin-top: .45em; } }
+/* Summit group registration */
+.reg-mode { display: contents; }
+.reg-mode[hidden], .reg-hint[hidden] { display: none; }
+.reg-type .check { align-items: center; }
+.reg-type .check span { display: grid; gap: 2px; }
+.reg-type .check small { color: var(--muted); font-weight: 500; font-size: .88rem; }
+.reg-hint { margin: -6px 0 0; color: var(--muted); font-size: .95rem; }
+.reg-hint a { color: var(--red); font-weight: 700; }
+.attendees { display: grid; gap: 18px; }
+.attendee { padding: 20px; border: 1.5px solid var(--rule); border-radius: var(--r); background: var(--white); }
+.attendee__head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.attendee__head h3 { margin: 0; font-size: 1.1rem; }
+.attendee__remove { padding: 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.attendee__remove:hover { color: var(--red); }
+.attendee__remove[hidden] { display: none; }
+.group-bar { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: center; justify-content: space-between; }
+.group-total { margin: 0; font-size: 1.05rem; }
+.group-total b { font-size: 1.3rem; }
+.attendee .checks .check { padding: 8px 12px; font-size: .95rem; }
+.attendee .form-grid { gap: 14px; }

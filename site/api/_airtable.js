@@ -2,10 +2,16 @@
 import { columns } from "./_schema.js";
 
 export async function saveRecord(tableName, table, fields) {
+  const r = await saveRecords(tableName, table, [fields]);
+  return { ok: r.ok, id: r.ids[0] };
+}
+
+// Saves up to 10 rows in one request (Airtable's limit), with the same table and column setup as saveRecord.
+export async function saveRecords(tableName, table, rows) {
   const token = process.env.AIRTABLE_TOKEN, base = process.env.AIRTABLE_BASE_ID;
   const api = `https://api.airtable.com/v0/${base}/${encodeURIComponent(tableName)}`;
   const headers = { Authorization: `Bearer ${token}`, "content-type": "application/json" };
-  const save = () => fetch(api, { method: "POST", headers, body: JSON.stringify({ records: [{ fields }], typecast: true }) });
+  const save = () => fetch(api, { method: "POST", headers, body: JSON.stringify({ records: rows.map((fields) => ({ fields })), typecast: true }) });
   let res = await save();
   if (res.status === 404 || res.status === 403) {
     // A form added after setup: create its table once, then save again
@@ -26,8 +32,18 @@ export async function saveRecord(tableName, table, fields) {
       res = await save();
     }
   }
-  if (!res.ok) { console.error("Airtable save failed", res.status, await res.text()); return { ok: false }; }
-  return { ok: true, id: (await res.json()).records?.[0]?.id };
+  if (!res.ok) { console.error("Airtable save failed", res.status, await res.text()); return { ok: false, ids: [] }; }
+  return { ok: true, ids: ((await res.json()).records || []).map((r) => r.id) };
+}
+
+// Deletes rows by id, 10 per request. Used to undo a partly saved group before refunding it.
+export async function deleteRecords(tableName, ids) {
+  const token = process.env.AIRTABLE_TOKEN, base = process.env.AIRTABLE_BASE_ID;
+  for (let i = 0; i < ids.length; i += 10) {
+    const q = ids.slice(i, i + 10).map((id) => "records[]=" + encodeURIComponent(id)).join("&");
+    const res = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(tableName)}?${q}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+    if (!res.ok) console.error("Airtable delete failed", tableName, res.status, await res.text());
+  }
 }
 
 // True when a row already has this value. A column that doesn't exist yet counts as no match.

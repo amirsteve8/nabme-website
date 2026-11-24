@@ -1397,16 +1397,36 @@ def build_summit():
     page("/summit", "The Black Male Educator Capital Summit", "The Black Male Educator Capital Summit: relive 2026 and get notified when Summit 2027 details are released.", body, "programs")
 
 
+def attendee_card():
+    """One attendee in a group registration. __N__ becomes the attendee number in the browser."""
+    days = [f"{w}, {d}: {t}" for w, d, t, _ in SUMMIT_DAYS]
+    boxes = "".join(f'<label class="check"><input type="checkbox" name="a__N___days" value="{e(x)}" checked> {e(x)}</label>' for x in days)
+    roles = "".join(f'<optgroup label="{e(g)}">' + "".join(f"<option>{e(o)}</option>" for o in opts) + "</optgroup>" for g, opts in ROLES.items())
+    role = (f'<div class="field"><label for="f-a__N___role">Role</label><select id="f-a__N___role" name="a__N___role" required>'
+            f'<option value="">Choose their role</option>{roles}<option>Other</option></select><span class="err">This field is required.</span></div>')
+    return f'''<div class="attendee field--full" data-attendee><div class="attendee__head"><h3>Attendee <span data-num>__N__</span></h3><button class="attendee__remove" type="button" data-remove>Remove</button></div><div class="form-grid">
+      {field("Full name", "a__N___name", required=True)}
+      {field("Email", "a__N___email", "email", required=True)}
+      {role}
+      {field("T-shirt size", "a__N___shirt", required=True, options=["S", "M", "L", "XL", "2XL", "3XL", "4XL", "Not sure yet"])}
+      <fieldset class="field field--full" data-required-group><legend>Days attending</legend><div class="checks" style="grid-template-columns:1fr">{boxes}</div><span class="err">Choose at least one day.</span></fieldset>
+      {field("Dietary needs", "a__N___dietary", placeholder="Vegetarian, allergies, etc.")}
+      {field("Accessibility needs", "a__N___access")}
+    </div></div>'''
+
+
 def build_summit_register():
     days = [f"{w}, {d}: {t}" for w, d, t, _ in SUMMIT_DAYS]
     day_boxes = "".join(f'<label class="check"><input type="checkbox" name="days" value="{e(x)}" checked> {e(x)}</label>' for x in days)
     note = "You'll pay the " + SUMMIT_FEE + " fee on the next step with a card or PayPal. You are registered once your payment is complete."
+    group_note = "You'll pay for the whole group in one payment on the next step, with a card or PayPal. Everyone is registered once the payment is complete."
+    invoice = 'Paying by invoice or purchase order? Email <a href="mailto:bmecsummit@nabme.org">bmecsummit@nabme.org</a> instead of using this form.'
     body = f'''
 <section class="phero phero--dark phero--photo wedge"><div class="phero__bg">{img("s26_aerial", eager=True, pos="center 40%")}</div><div class="wrap">
   <p class="crumbs"><a href="/summit" style="color:#fff">The Capital Summit</a> / Register</p>
   {eyebrow("Summit 2027 · " + SUMMIT_DATES + " · Washington, D.C.")}
   <h1>Register for the <span class="red">Capital Summit</span></h1>
-  <p class="lede">Three days of advocacy, innovation and brotherhood. Registration is {SUMMIT_FEE} per educator.</p>
+  <p class="lede">Three days of advocacy, innovation and brotherhood. Registration is {SUMMIT_FEE} per educator, and groups can register and pay together.</p>
 </div></section>
 
 <section class="section"><div class="wrap reg-layout">
@@ -1415,16 +1435,22 @@ def build_summit_register():
     <h2 class="h2" style="font-size:1.4rem;margin:26px 0 14px">What's happening</h2>
     <ul class="reg-days">{"".join(f'<li><span>{w} · {d}</span><b>{t}</b><p>{x}</p></li>' for w, d, t, x in SUMMIT_DAYS)}</ul>
     <p class="source" style="margin-top:14px">More events will be announced soon. Saturday's Summit is at Howard University.</p>
-    <p class="group-note"><b>Registering a group?</b> If you are interested in a group registration purchase, email <a href="mailto:bmecsummit@nabme.org">bmecsummit@nabme.org</a>.</p>
+    <p class="group-note"><b>Registering a group?</b> Choose “A group” on the form to register 2 to 25 people and pay for everyone at once. {invoice}</p>
     <p class="source" style="margin-top:14px">Questions? Email info@nabme.org.</p>
   </aside>
-  <div class="form-panel form-wrap"><form class="form" data-form="Summit Registrations" data-pay="/api/summit-pay"><div class="form-grid">
-    <h2 class="field--full" style="font-size:1.25rem">About you</h2>
+  <div class="form-panel form-wrap"><form class="form" data-form="Summit Registrations" data-pay="/api/summit-pay" data-price="{SUMMIT_FEE.strip("$")}"><div class="form-grid">
+    <fieldset class="field field--full reg-type"><legend>Who are you registering?</legend><div class="checks">
+      <label class="check"><input type="radio" name="reg_type" value="solo" checked> <span><b>Just me</b><small>{SUMMIT_FEE}</small></span></label>
+      <label class="check"><input type="radio" name="reg_type" value="group"> <span><b>A group</b><small>2 to 25 people, {SUMMIT_FEE} each, one payment</small></span></label>
+    </div></fieldset>
+    <h2 class="field--full" style="font-size:1.25rem" data-solo-text="About you" data-group-text="Group contact">About you</h2>
+    <p class="field--full reg-hint" data-only="group" hidden>The person NABME will contact about this group. You'll add each attendee below, including yourself if you're attending. Each attendee needs their own email so they get Summit updates.</p>
     {field("Full name", "name", required=True, auto="name")}
     {field("Email", "email", "email", required=True, auto="email")}
     {field("Phone", "phone", "tel", auto="tel")}
     {field("City, State", "city", required=True, auto="address-level2", placeholder="Washington, DC")}
     {field("School or organization", "org", required=True, auto="organization")}
+    <div class="reg-mode" data-only="solo">
     {field("Do you work at the K–12 or collegiate level?", "level", required=True, options=["K–12", "Collegiate (college or university)"])}
     {role_field()}
     {field("Years in education", "years", required=True, options=["0–3 years", "4–7 years", "8–12 years", "13+ years", "Not yet in education"])}
@@ -1432,11 +1458,18 @@ def build_summit_register():
     <h2 class="field--full" style="font-size:1.25rem;margin-top:10px">Your Summit</h2>
     <fieldset class="field field--full" data-required-group><legend>Which days will you attend?</legend><div class="checks" style="grid-template-columns:1fr">{day_boxes}</div><span class="err">Choose at least one day.</span></fieldset>
     {field("T-shirt size", "shirt", required=True, options=["S", "M", "L", "XL", "2XL", "3XL", "4XL"])}
-    {field("How did you hear about the Summit?", "heard", options=["NABME email", "Instagram", "Facebook", "LinkedIn", "A colleague", "My school or district", "Attended in 2026", "Other"])}
     {field("Dietary needs", "dietary", placeholder="Vegetarian, allergies, etc.")}
     {field("Accessibility needs", "access", placeholder="Anything that helps you take part fully")}
-    <div class="field field--full"><label class="check"><input type="checkbox" name="photo_consent" value="yes"> NABME may use photos and video of me from the Summit.</label></div>
-  </div><p class="form-note">{note}</p><div><button class="btn btn--red" type="submit">Continue to payment {ARROW}</button><div class="pay-step" hidden><p class="pay-title">Pay {SUMMIT_FEE} to complete your registration</p><div class="pay-buttons"></div><button class="pay-edit" type="button">Edit my details</button></div></div></form>
+    </div>
+    <div class="reg-mode" data-only="group" hidden>
+      <h2 class="field--full" style="font-size:1.25rem;margin-top:10px">Attendees</h2>
+      <div class="attendees field--full" data-attendees></div>
+      <div class="field--full group-bar"><button class="btn btn--outline" type="button" data-add-attendee>+ Add another attendee</button><p class="group-total" aria-live="polite" data-group-total></p></div>
+      <p class="field--full reg-hint">{invoice}</p>
+    </div>
+    {field("How did you hear about the Summit?", "heard", options=["NABME email", "Instagram", "Facebook", "LinkedIn", "A colleague", "My school or district", "Attended in 2026", "Other"])}
+    <div class="field field--full"><label class="check"><input type="checkbox" name="photo_consent" value="yes"> <span data-solo-text="NABME may use photos and video of me from the Summit." data-group-text="NABME may use photos and video of our group from the Summit.">NABME may use photos and video of me from the Summit.</span></label></div>
+  </div><template data-attendee-tpl>{attendee_card()}</template><p class="form-note" data-solo-text="{e(note)}" data-group-text="{e(group_note)}">{note}</p><div><button class="btn btn--red" type="submit">Continue to payment {ARROW}</button><div class="pay-step" hidden><p class="pay-title">Pay {SUMMIT_FEE} to complete your registration</p><div class="pay-buttons"></div><button class="pay-edit" type="button">Edit my details</button></div></div></form>
   {success("You're registered.", "Your " + SUMMIT_FEE + " payment is complete and your spot is saved. PayPal is emailing your receipt.", btn("Back to the Summit", "/summit", "outline"))}</div>
 </div></section>'''
     if not SUMMIT_REG_OPEN:

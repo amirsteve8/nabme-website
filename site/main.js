@@ -355,6 +355,63 @@
     }
   };
 
+  // Summit group registration: one payment for 2-25 attendees, each with their own details
+  $$("form[data-pay]").forEach((form) => {
+    const list = $("[data-attendees]", form), tpl = $("template[data-attendee-tpl]", form);
+    if (!list || !tpl) return;
+    const MIN = 2, MAX = 25, price = +form.dataset.price || 100;
+    const addBtn = $("[data-add-attendee]", form), total = $("[data-group-total]", form), payTitle = $(".pay-title", form);
+    const success = $(".success p", form.closest(".form-wrap"));
+    const soloSuccess = success ? success.textContent : "";
+    const isGroup = () => $('input[name="reg_type"]:checked', form)?.value === "group";
+    const usd = (n) => "$" + (n * price).toLocaleString("en-US");
+    const renumber = () => {
+      const cards = $$("[data-attendee]", list);
+      cards.forEach((card, k) => {
+        $("[data-num]", card).textContent = k + 1;
+        $$("[name], [id], [for], [aria-describedby]", card).forEach((el) => ["name", "id", "for", "aria-describedby"].forEach((a) => {
+          const v = el.getAttribute(a); if (v) el.setAttribute(a, v.replace(/(^|-)a\d+_/, `$1a${k + 1}_`));
+        }));
+        $("[data-remove]", card).hidden = cards.length <= MIN;
+      });
+      const n = cards.length;
+      addBtn.disabled = n >= MAX;
+      addBtn.textContent = n >= MAX ? `Groups are limited to ${MAX} people` : "+ Add another attendee";
+      total.innerHTML = `${n} attendees × ${usd(1)} = <b>${usd(n)}</b>`;
+      payTitle.textContent = isGroup() ? `Pay ${usd(n)} to register all ${n} attendees` : `Pay ${usd(1)} to complete your registration`;
+      if (success) success.textContent = isGroup() ? `Your payment of ${usd(n)} is complete and all ${n} attendees are registered. PayPal is emailing your receipt, and each attendee will get Summit updates by email.` : soloSuccess;
+    };
+    const add = (focus) => {
+      const n = $$("[data-attendee]", list).length + 1;
+      list.insertAdjacentHTML("beforeend", tpl.innerHTML.replaceAll("__N__", n));
+      renumber();
+      if (focus) $("input", list.lastElementChild).focus();
+    };
+    list.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-remove]");
+      if (btn && $$("[data-attendee]", list).length > MIN) { list.removeChild(btn.closest("[data-attendee]")); renumber(); }
+    });
+    const recheck = (e) => { const f = e.target.closest(".field"); if (f && f.classList.contains("is-invalid")) validateField(f); };
+    list.addEventListener("input", recheck);
+    list.addEventListener("change", recheck);
+    addBtn.addEventListener("click", () => add(true));
+    const setMode = () => {
+      const group = isGroup();
+      if (group && !$("[data-attendee]", list)) { add(false); add(false); }
+      $$("[data-only]", form).forEach((el) => {
+        const off = el.dataset.only !== (group ? "group" : "solo");
+        el.hidden = off;
+        $$("input, select, textarea", el).forEach((i) => { i.disabled = off; });
+      });
+      $$("[data-solo-text]", form.closest(".form-wrap")).forEach((el) => { el.textContent = group ? el.dataset.groupText : el.dataset.soloText; });
+      renumber();
+      // switching after the PayPal step opened sends people back to edit, so the amount always matches the form
+      if (!$(".pay-step", form).hidden) $(".pay-edit", form)?.click();
+    };
+    $$('input[name="reg_type"]', form).forEach((r) => r.addEventListener("change", setMode));
+    setMode();
+  });
+
   // Submit handling for every NABME form
   $$("form[data-form]").forEach((form) => {
     form.noValidate = true;

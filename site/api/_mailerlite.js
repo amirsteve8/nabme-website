@@ -25,7 +25,9 @@ async function groupId(name) {
   return g.id;
 }
 
-export async function subscribe(tableName, form) {
+// form can be the submitted FormData or a plain object such as one group attendee
+export async function subscribe(tableName, data) {
+  const form = typeof data?.get === "function" ? data : { get: (k) => data?.[k] ?? null };
   const group = GROUPS[tableName];
   const email = (form.get("email") || "").toString().trim().toLowerCase();
   if (!process.env.MAILERLITE_API_KEY || !group || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return false;
