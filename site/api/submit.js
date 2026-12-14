@@ -5,6 +5,7 @@
 import { TABLES, MAX_FILE_BYTES } from "./_schema.js";
 import { saveRecord } from "./_airtable.js";
 import { subscribe } from "./_mailerlite.js";
+import { CFP_OPEN } from "./_flags.js";
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -20,6 +21,7 @@ export async function POST(request) {
   const table = TABLES[tableName];
   if (!table) return json({ ok: false, error: "Unknown form." }, 400);
   if (table.paidOnly) return json({ ok: false, error: "This form is completed through checkout." }, 403); // saved by api/summit-pay.js after payment
+  if (tableName === "Call for Proposals" && !CFP_OPEN) return json({ ok: false, error: "The call for proposals is closed. Questions? Email bmecsummit@nabme.org." }, 403);
 
   const fields = { "Page": (form.get("_page") || "").toString().slice(0, 200), "Submitted at": new Date().toISOString() };
   if (table.status) fields["Status"] = table.status[0];

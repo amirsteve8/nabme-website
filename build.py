@@ -90,6 +90,7 @@ SUMMIT_DAYS = [  # (weekday, date, event, description); more events will be anno
 ]
 SUMMIT_REG_OPEN = True  # True turns Summit registration (and its $100 PayPal checkout) back on
 CFP_DEADLINE = "Monday, December 14, 2026"
+CFP_OPEN = False  # False closes the call for proposals: the page says so, links to it go away, and the server refuses new proposals
 SUMMIT_FEE = "$100"
 HOWARD_LOGO = "assets/logos/howard.png"  # shown in the Summit banner when the file exists
 
@@ -102,7 +103,7 @@ SOCIAL = [
 
 NAV = [
     ("Who We Are", "who", [("Mission & Values", "/mission", "Mission, vision and core beliefs"), ("Founders", "/founders", "The people behind the mission"), ("Our Staff", "/staff", "The team that runs NABME"), ("Our Impact", "/impact", "Impact reports, 2016–2026")]),
-    ("Programs", "programs", [("Athari Fellowship", "/athari", "Two-year leadership program"), ("Capital Summit", "/summit", "Feb. 11–13, 2027 · Washington, D.C.")] + ([("Register for the Summit", "/summit/register", "Registration is open · " + SUMMIT_FEE + " per educator")] if SUMMIT_REG_OPEN else []) + [("Call for Proposals", "/summit/proposals", "Present at the 2027 Summit · due Dec. 14")]),
+    ("Programs", "programs", [("Athari Fellowship", "/athari", "Two-year leadership program"), ("Capital Summit", "/summit", "Feb. 11–13, 2027 · Washington, D.C.")] + ([("Register for the Summit", "/summit/register", "Registration is open · " + SUMMIT_FEE + " per educator")] if SUMMIT_REG_OPEN else []) + ([("Call for Proposals", "/summit/proposals", "Present at the 2027 Summit · due Dec. 14")] if CFP_OPEN else [])),
     ("Careers", "careers", [("Talent Portal", "/talent", "One portal, three ways in"), ("Resume Bank", "/resume-bank", "Free educator profile"), ("Employer Access", "/employers", "Search the talent"), ("Job Board", "/jobs", "Open positions")]),
     ("NABME News", "news", [("Blog", "/blog", "NABME Voices"), ("Media", "/media", "Coverage of NABME"), ("Events", "/events", "Upcoming and past"), ("NABME Live", "/live", "The movement, in real time")]),
     ("Partners", "partners", [("Partners & Funders", "/partners", "Who we build alongside and who supports the work")]),
@@ -270,19 +271,23 @@ def howard_mark():
     return '<span class="howard-mark howard-mark--text">Howard University</span>'
 
 
+def cfp_line():
+    return f" The call for proposals is open through {CFP_DEADLINE}." if CFP_OPEN else ""
+
+
 def summit_register_btn(kind="light"):
-    return btn("Register now", "/summit/register", kind) if SUMMIT_REG_OPEN else btn("Submit a proposal", "/summit/proposals", kind)
+    return btn("Register now", "/summit/register", kind) if SUMMIT_REG_OPEN else btn("Submit a proposal", "/summit/proposals", kind) if CFP_OPEN else ""
 
 
 def summit_tabs(active):
-    tabs = [("overview", "Overview", "/summit"), ("mission", "Mission, Strands & Goals", "/summit/mission"), ("proposals", "Call for Proposals", "/summit/proposals")] + ([("register", "Register", "/summit/register")] if SUMMIT_REG_OPEN else [])
+    tabs = [("overview", "Overview", "/summit"), ("mission", "Mission, Strands & Goals", "/summit/mission")] + ([("proposals", "Call for Proposals", "/summit/proposals")] if CFP_OPEN else []) + ([("register", "Register", "/summit/register")] if SUMMIT_REG_OPEN else [])
     cur = ' aria-current="page"'
     links = "".join(f'<a href="{h}"{cur if k == active else ""}>{t}</a>' for k, t, h in tabs)
     return f'<nav class="subnav" aria-label="Summit sections"><div class="wrap">{links}</div></nav>'
 
 
 def summit_banner(heading_tag="h2"):
-    return f'''<div class="summit-banner summit-banner--soon" id="register"><div><p class="eyebrow">Summit 2027 · {SUMMIT_DATES}</p><{heading_tag}>The Black Male Educator <span>Capital Summit</span> returns.</{heading_tag}><p class="lede" style="margin-top:14px">Thursday: Capitol Hill Fly-In. Friday: Black Boy Hackathon. Saturday: the Summit at Howard University.</p><p class="summit-fee">{f"<b>Registration is open.</b> {SUMMIT_FEE} per educator. The call for proposals is open through {CFP_DEADLINE}." if SUMMIT_REG_OPEN else f"<b>Call for proposals is open</b> through {CFP_DEADLINE}. Registration opens soon."}</p><div class="btn-row" style="margin-top:20px">{summit_register_btn("red")}{btn("Submit a proposal", "/summit/proposals", "outline") if SUMMIT_REG_OPEN else ""}</div></div><div class="summit-side"><div class="howard"><p>See you at</p>{howard_mark()}</div><div class="qr-card"><img src="/assets/qr-register.svg" alt="QR code to register for the Summit" width="120" height="120"><p><b>{"Scan to register" if SUMMIT_REG_OPEN else "Scan for Summit details"}</b>Point your phone's camera at the code.</p></div></div></div>'''
+    return f'''<div class="summit-banner summit-banner--soon" id="register"><div><p class="eyebrow">Summit 2027 · {SUMMIT_DATES}</p><{heading_tag}>The Black Male Educator <span>Capital Summit</span> returns.</{heading_tag}><p class="lede" style="margin-top:14px">Thursday: Capitol Hill Fly-In. Friday: Black Boy Hackathon. Saturday: the Summit at Howard University.</p><p class="summit-fee">{f"<b>Registration is open.</b> {SUMMIT_FEE} per educator.{cfp_line()}" if SUMMIT_REG_OPEN else f"<b>Registration opens soon.</b>{cfp_line()}"}</p><div class="btn-row" style="margin-top:20px">{summit_register_btn("red")}{btn("Submit a proposal", "/summit/proposals", "outline") if SUMMIT_REG_OPEN and CFP_OPEN else ""}</div></div><div class="summit-side"><div class="howard"><p>See you at</p>{howard_mark()}</div><div class="qr-card"><img src="/assets/qr-register.svg" alt="QR code to register for the Summit" width="120" height="120"><p><b>{"Scan to register" if SUMMIT_REG_OPEN else "Scan for Summit details"}</b>Point your phone's camera at the code.</p></div></div></div>'''
 
 
 def impact_band():
@@ -1326,8 +1331,8 @@ def build_summit():
 <section class="phero phero--dark phero--photo wedge"><div class="phero__bg">{img("s26_aerial", eager=True, pos="center 40%")}</div><div class="wrap">
   {eyebrow("Summit 2027 · " + SUMMIT_DATES + " · Washington, D.C.")}
   <h1>The Black Male Educator <span class="red">Capital Summit</span></h1>
-  <p class="lede" style="margin-top:16px">Three days in Washington, D.C.: the Capitol Hill Fly-In, the Black Boy Hackathon and the Summit at Howard University. {"Registration is open: " + SUMMIT_FEE + " per educator. The call for proposals is open through " + CFP_DEADLINE + "." if SUMMIT_REG_OPEN else "The call for proposals is open through " + CFP_DEADLINE + "."}</p>
-  <div class="btn-row" style="margin-top:26px">{summit_register_btn("red")}{btn("Submit a proposal", "/summit/proposals", "ghost") if SUMMIT_REG_OPEN else ""}<button class="btn btn--ghost" type="button" data-film>{ic("play")} Watch the 2026 Summit recap</button></div>
+  <p class="lede" style="margin-top:16px">Three days in Washington, D.C.: the Capitol Hill Fly-In, the Black Boy Hackathon and the Summit at Howard University. {("Registration is open: " + SUMMIT_FEE + " per educator." if SUMMIT_REG_OPEN else "Registration opens soon.") + cfp_line()}</p>
+  <div class="btn-row" style="margin-top:26px">{summit_register_btn("red")}{btn("Submit a proposal", "/summit/proposals", "ghost") if SUMMIT_REG_OPEN and CFP_OPEN else ""}<button class="btn btn--ghost" type="button" data-film>{ic("play")} Watch the 2026 Summit recap</button></div>
 </div></section>
 {summit_tabs("overview")}
 
@@ -1478,8 +1483,8 @@ def build_summit_register():
   <p class="crumbs"><a href="/summit" style="color:#fff">The Capital Summit</a> / Registration</p>
   {eyebrow("Summit 2027 · " + SUMMIT_DATES + " · Washington, D.C.")}
   <h1>Registration <span class="red">opens soon</span></h1>
-  <p class="lede">Be the first to know when registration opens. Want to present? The call for proposals is open through {CFP_DEADLINE}.</p>
-  <div class="btn-row">{btn("Submit a proposal", "/summit/proposals", "red")}{btn("See the Summit", "/summit", "ghost", False)}</div>
+  <p class="lede">Be the first to know when registration opens.{" Want to present?" + cfp_line() if CFP_OPEN else ""}</p>
+  <div class="btn-row">{btn("Submit a proposal", "/summit/proposals", "red") if CFP_OPEN else ""}{btn("See the Summit", "/summit", "ghost", False)}</div>
 </div></section>
 {summit_tabs("")}
 <section class="section"><div class="wrap" style="max-width:720px">
@@ -1559,7 +1564,7 @@ def build_summit_mission():
   <div class="strands">{detail}</div>
 </div></section>
 
-{closing("Have a session that serves the whole man?", "The call for proposals is open through " + CFP_DEADLINE + ".", btn("Submit a proposal", "/summit/proposals", "light") + btn("Back to the Summit", "/summit", "ghost", False))}'''
+{closing("Join us for the whole man.", SUMMIT_DATES + " · Washington, D.C.", summit_register_btn("light") + btn("Back to the Summit", "/summit", "ghost", False)) if not CFP_OPEN else closing("Have a session that serves the whole man?", "The call for proposals is open through " + CFP_DEADLINE + ".", btn("Submit a proposal", "/summit/proposals", "light") + btn("Back to the Summit", "/summit", "ghost", False))}'''
     page("/summit/mission", "Summit Mission, Strands and Goals", "The mission, three strands and goals of the 2027 Black Male Educator Capital Summit: AI, Technology & Instruction; Civic Education; and Health & Wellness.", body, "programs")
 
 
@@ -1631,6 +1636,23 @@ def build_summit_proposals():
   </div><p class="form-note">Deadline: {CFP_DEADLINE}. Questions: bmecsummit@nabme.org</p><div><button class="btn btn--red" type="submit">Submit my proposal {ARROW}</button></div></form>
   {success("Proposal received.", "Thank you for submitting a proposal for the 2027 Black Male Educator Capital Summit. The Summit Committee will review every proposal after the December 14 deadline and follow up by email.", btn("Back to the Summit", "/summit", "outline"))}</div>
 </div></section>'''
+    if not CFP_OPEN:
+        body = f'''
+<section class="phero phero--dark phero--photo wedge"><div class="phero__bg">{img("p_panel", eager=True, pos="center 35%")}</div><div class="wrap">
+  <p class="crumbs"><a href="/summit" style="color:#fff">The Capital Summit</a> / Call for Proposals</p>
+  {eyebrow("Summit 2027 · " + SUMMIT_DATES + " · Howard University")}
+  <h1>The call for proposals is <span class="red">closed</span>.</h1>
+  <p class="lede">Thank you to everyone who submitted a session for the 2027 Summit. The Summit Committee will review every proposal and follow up by email.</p>
+  <div class="btn-row">{summit_register_btn("red")}{btn("See the strands and goals", "/summit/mission", "ghost", False)}</div>
+</div></section>
+{summit_tabs("proposals")}
+
+<section class="section"><div class="wrap split">
+  <div>{eyebrow("Already submitted?")}<h2 class="h2">We have your proposal.</h2></div>
+  <div class="prose"><p>You don't need to do anything else right now. Questions about a proposal? Email <a href="mailto:bmecsummit@nabme.org">bmecsummit@nabme.org</a>.</p></div>
+</div></section>'''
+        page("/summit/proposals", "Call for Proposals", "The call for proposals for the 2027 Black Male Educator Capital Summit is closed. Join us February 11–13 in Washington, D.C.", body, "programs")
+        return
     page("/summit/proposals", "Call for Proposals", "Submit a proposal to present at the 2027 Black Male Educator Capital Summit, February 11–13 at Howard University. Due " + CFP_DEADLINE + ".", body, "programs")
 
 
@@ -1692,6 +1714,8 @@ if __name__ == "__main__":
     build_home(); build_mission(); build_founders(); build_bios(); build_staff(); build_join(); build_contact()
     build_careers(); build_talent(); build_resume_bank(); build_employers(); build_jobs(); build_post_job()
     build_donate(); build_media(); build_blog(); build_events(); build_live(); build_partners()
+    with open(os.path.join(HERE, "site", "api", "_flags.js"), "w") as f:
+        f.write(f"// Written by build.py. Change CFP_OPEN there, not here.\nexport const CFP_OPEN = {'true' if CFP_OPEN else 'false'};\n")
     build_athari(); build_summit(); build_nominate(); build_impact(); build_summit_register(); build_summit_mission(); build_summit_proposals()
     write_support_files()
     print("built", len([f for f in os.listdir(OUT) if f.endswith(".html")]), "pages into", OUT)
