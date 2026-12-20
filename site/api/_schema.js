@@ -39,9 +39,9 @@ export const TABLES = {
   },
   "Summit Registrations": {
     paidOnly: true,   // only api/summit-pay.js writes here, after PayPal confirms the payment
-    status: ["Paid", "Refunded", "Waitlist", "Cancelled"],
+    status: ["Paid", "Verify payment", "Refunded", "Waitlist", "Cancelled"],
     payment: [["PayPal order ID", "text"], ["PayPal capture ID", "text"], ["Amount paid", "text"], ["PayPal payer email", "email"],
-      ["Registration type", "text"], ["Group contact", "text"], ["Group contact email", "email"], ["Group size", "text"]],
+      ["Registration type", "text"], ["Group contact", "text"], ["Group contact email", "email"], ["Group size", "text"], ["Paid by", "text"], ["Payment details", "long"]],
     fields: [
       ["name", "Name", "text"], ["email", "Email", "email"], ["phone", "Phone", "phone"],
       ["org", "School or organization", "text"], ["role", "Role", "text"], ["role_other", "Role (other)", "text"],

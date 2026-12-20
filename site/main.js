@@ -283,7 +283,7 @@
     data.set("_page", location.pathname);
     Object.entries(extra).forEach(([k, v]) => data.set(k, v));
     try {
-      const res = await fetch("/api/submit", { method: "POST", body: data });
+      const res = await fetch(form.dataset.endpoint || "/api/submit", { method: "POST", body: data });
       if (res.ok) return { ok: true };
       const body = await res.json().catch(() => ({}));
       if (res.status === 503 && body.configured === false) return { ok: true, preview: true };
@@ -356,7 +356,7 @@
   };
 
   // Summit group registration: one payment for 2-25 attendees, each with their own details
-  $$("form[data-pay]").forEach((form) => {
+  $$("form[data-form]").forEach((form) => {
     const list = $("[data-attendees]", form), tpl = $("template[data-attendee-tpl]", form);
     if (!list || !tpl) return;
     const MIN = 2, MAX = 25, price = +form.dataset.price || 100;
@@ -377,9 +377,9 @@
       const n = cards.length;
       addBtn.disabled = n >= MAX;
       addBtn.textContent = n >= MAX ? `Groups are limited to ${MAX} people` : "+ Add another attendee";
-      total.innerHTML = `${n} attendees × ${usd(1)} = <b>${usd(n)}</b>`;
-      payTitle.textContent = isGroup() ? `Pay ${usd(n)} to register all ${n} attendees` : `Pay ${usd(1)} to complete your registration`;
-      if (success) success.textContent = isGroup() ? `Your payment of ${usd(n)} is complete and all ${n} attendees are registered. PayPal is emailing your receipt, and each attendee will get Summit updates by email.` : soloSuccess;
+      if (total) total.innerHTML = `${n} attendees × ${usd(1)} = <b>${usd(n)}</b>`;
+      if (payTitle) payTitle.textContent = isGroup() ? `Pay ${usd(n)} to register all ${n} attendees` : `Pay ${usd(1)} to complete your registration`;
+      if (success && form.dataset.pay) success.textContent = isGroup() ? `Your payment of ${usd(n)} is complete and all ${n} attendees are registered. PayPal is emailing your receipt, and each attendee will get Summit updates by email.` : soloSuccess;
     };
     const add = (focus) => {
       const n = $$("[data-attendee]", list).length + 1;
@@ -406,7 +406,7 @@
       $$("[data-solo-text]", form.closest(".form-wrap")).forEach((el) => { el.textContent = group ? el.dataset.groupText : el.dataset.soloText; });
       renumber();
       // switching after the PayPal step opened sends people back to edit, so the amount always matches the form
-      if (!$(".pay-step", form).hidden) $(".pay-edit", form)?.click();
+      if ($(".pay-step", form) && !$(".pay-step", form).hidden) $(".pay-edit", form)?.click();
     };
     $$('input[name="reg_type"]', form).forEach((r) => r.addEventListener("change", setMode));
     setMode();

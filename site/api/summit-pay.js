@@ -18,7 +18,7 @@ const base = () => process.env.PAYPAL_ENV === "sandbox" ? "https://api-m.sandbox
 const ready = () => !!(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET && process.env.AIRTABLE_TOKEN && process.env.AIRTABLE_BASE_ID);
 const help = "email bmecsummit@nabme.org";
 const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const val = (form, key) => form.getAll(key).map((v) => v.toString().trim()).filter(Boolean).join(", ");
+export const val = (form, key) => form.getAll(key).map((v) => v.toString().trim()).filter(Boolean).join(", ");
 const money = (n) => (n * PRICE).toFixed(2);
 
 async function accessToken() {
@@ -36,7 +36,7 @@ function attendees(form) {
 }
 
 // Returns { error } or { group, people }, where people is how many tickets are being bought
-function readOrder(form) {
+export function readOrder(form) {
   const group = form.get("reg_type") === "group";
   for (const key of group ? GROUP_REQUIRED : REQUIRED) if (!val(form, key)) return { error: "Please complete every required field." };
   if (!emailOk(val(form, "email"))) return { error: "Please enter a valid email address." };
@@ -58,8 +58,8 @@ function paymentFields(form, cap, order, extra) {
     "PayPal order ID": order.id, "PayPal capture ID": cap.id, "Amount paid": `$${money(1)} ${cap.amount.currency_code}`, "PayPal payer email": order.payer?.email_address || "", ...extra };
 }
 
-function soloRow(form, cap, order) {
-  const fields = paymentFields(form, cap, order, { "Registration type": "Individual" });
+export function soloRow(form, cap, order, pay = paymentFields(form, cap, order, { "Registration type": "Individual" })) {
+  const fields = { ...pay };
   for (const [key, column] of TABLES[TABLE].fields) {
     const v = val(form, key);
     if (v) fields[column] = v.slice(0, 10000);
@@ -67,12 +67,12 @@ function soloRow(form, cap, order) {
   return fields;
 }
 
-function groupRows(form, cap, order, list) {
+export function groupRows(form, cap, order, list, pay = null) {
   const contact = `${val(form, "name")} (${val(form, "org")})`;
   const shared = { "Registration type": "Group", "Group contact": contact, "Group contact email": val(form, "email"), "Group size": String(list.length),
     "School or organization": val(form, "org"), "City, State": val(form, "city"), "How they heard": val(form, "heard"), "Photo consent": val(form, "photo_consent") };
   return list.map((a) => {
-    const row = paymentFields(form, cap, order, { ...shared, "Name": a.name, "Email": a.email, "Role": a.role, "Days attending": a.days, "T-shirt size": a.shirt,
+    const row = (pay ? (x) => ({ ...pay, ...x }) : (x) => paymentFields(form, cap, order, x))({ ...shared, "Name": a.name, "Email": a.email, "Role": a.role, "Days attending": a.days, "T-shirt size": a.shirt,
       "Dietary needs": a.dietary, "Accessibility needs": a.access });
     if (a.email === val(form, "email").toLowerCase() && val(form, "phone")) row["Phone"] = val(form, "phone");
     for (const k of Object.keys(row)) if (row[k] === "") delete row[k];
@@ -107,7 +107,7 @@ async function refund(cap, token) {
 }
 
 // Saves every row (10 per request, each batch retried) or none: a partly saved group is removed again
-async function saveAll(rows) {
+export async function saveAll(rows) {
   const ids = [];
   for (let i = 0; i < rows.length; i += 10) {
     let done = false;
