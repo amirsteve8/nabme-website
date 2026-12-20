@@ -47,6 +47,32 @@ export async function deleteRecords(tableName, ids) {
 }
 
 // True when a row already has this value. A column that doesn't exist yet counts as no match.
+// Fetches one row by its record id, or null. Used for group links (record ids are long and random, so they work as the link code).
+export async function getRecord(tableName, id) {
+  if (!/^rec[A-Za-z0-9]{14}$/.test(id)) return null;
+  const token = process.env.AIRTABLE_TOKEN, base = process.env.AIRTABLE_BASE_ID;
+  const res = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(tableName)}/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!res.ok) return null;
+  return (await res.json()).fields || {};
+}
+
+// Counts rows where a column equals a value (paged, 100 at a time). Returns null if Airtable can't be read.
+export async function countRecords(tableName, column, value) {
+  const token = process.env.AIRTABLE_TOKEN, base = process.env.AIRTABLE_BASE_ID;
+  let n = 0, offset = "";
+  do {
+    const q = new URLSearchParams({ filterByFormula: `{${column}}='${value}'`, pageSize: "100", "fields[]": column });
+    if (offset) q.set("offset", offset);
+    const res = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(tableName)}?${q}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 422) return 0;   // the column doesn't exist yet, so nothing has used a link
+    if (!res.ok) return null;
+    const data = await res.json();
+    n += (data.records || []).length;
+    offset = data.offset || "";
+  } while (offset);
+  return n;
+}
+
 export async function hasRecord(tableName, column, value) {
   const token = process.env.AIRTABLE_TOKEN, base = process.env.AIRTABLE_BASE_ID;
   const q = new URLSearchParams({ filterByFormula: `{${column}}='${value}'`, maxRecords: "1" });

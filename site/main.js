@@ -359,10 +359,11 @@
   $$("form[data-form]").forEach((form) => {
     const list = $("[data-attendees]", form), tpl = $("template[data-attendee-tpl]", form);
     if (!list || !tpl) return;
-    const MIN = 2, MAX = 25, price = +form.dataset.price || 100;
+    const MIN = 2, price = +form.dataset.price || 100;
     const addBtn = $("[data-add-attendee]", form), total = $("[data-group-total]", form), payTitle = $(".pay-title", form);
     const success = $(".success p", form.closest(".form-wrap"));
     const soloSuccess = success ? success.textContent : "";
+    const MAX = () => +form.dataset.max || 25;
     const isGroup = () => $('input[name="reg_type"]:checked', form)?.value === "group";
     const usd = (n) => "$" + (n * price).toLocaleString("en-US");
     const renumber = () => {
@@ -375,8 +376,8 @@
         $("[data-remove]", card).hidden = cards.length <= MIN;
       });
       const n = cards.length;
-      addBtn.disabled = n >= MAX;
-      addBtn.textContent = n >= MAX ? `Groups are limited to ${MAX} people` : "+ Add another attendee";
+      addBtn.disabled = n >= MAX();
+      addBtn.textContent = n >= MAX() ? (form.dataset.max ? `Your group has ${MAX()} paid ${MAX() === 1 ? "seat" : "seats"} left` : `Groups are limited to ${MAX()} people`) : "+ Add another attendee";
       if (total) total.innerHTML = `${n} attendees × ${usd(1)} = <b>${usd(n)}</b>`;
       if (payTitle) payTitle.textContent = isGroup() ? `Pay ${usd(n)} to register all ${n} attendees` : `Pay ${usd(1)} to complete your registration`;
       if (success && form.dataset.pay) success.textContent = isGroup() ? `Your payment of ${usd(n)} is complete and all ${n} attendees are registered. PayPal is emailing your receipt, and each attendee will get Summit updates by email.` : soloSuccess;
@@ -409,7 +410,35 @@
       if ($(".pay-step", form) && !$(".pay-step", form).hidden) $(".pay-edit", form)?.click();
     };
     $$('input[name="reg_type"]', form).forEach((r) => r.addEventListener("change", setMode));
+    form.addEventListener("seats", setMode);
     setMode();
+  });
+
+  // Already-paid page: a group link (?g=) sets how many people can register; without one it's one person only
+  $$("form[data-seats]").forEach((form) => {
+    const info = $("[data-seat-info]", form.closest(".form-wrap"));
+    const groupOpt = $('input[name="reg_type"][value="group"]', form), soloOpt = $('input[name="reg_type"][value="solo"]', form);
+    const code = new URLSearchParams(location.search).get("g") || "";
+    const say = (html, bad) => { info.innerHTML = html; info.hidden = false; info.classList.toggle("is-bad", !!bad); };
+    const pick = (group) => { (group ? groupOpt : soloOpt).checked = true; form.dispatchEvent(new Event("seats")); };
+    if (!code) {
+      groupOpt.closest("label").hidden = true; groupOpt.disabled = true; pick(false);
+      say("This form is for one person. <b>Registering a group that already paid?</b> Use the link NABME sent your group, or email bmecsummit@nabme.org.");
+      return;
+    }
+    form.insertAdjacentHTML("afterbegin", `<input type="hidden" name="g" value="${code.replace(/[^A-Za-z0-9]/g, "")}">`);
+    say("Checking your group's seats…");
+    fetch("/api/summit-paid?g=" + encodeURIComponent(code)).then((r) => r.json()).then((d) => {
+      if (!d.ok) { form.hidden = true; say(d.error || "This group link isn't valid. Please email bmecsummit@nabme.org.", true); return; }
+      const who = d.name ? `<b>${d.name.replace(/[<>&]/g, "")}</b>` : "Your group";
+      if (d.left <= 0) { form.hidden = true; say(`${who} paid for ${d.seats} ${d.seats === 1 ? "seat" : "seats"}, and all of them are registered. Need to make a change? Email bmecsummit@nabme.org.`, true); return; }
+      form.dataset.max = d.left;
+      const paidBy = $('[name="paid_by"]', form);
+      if (paidBy && d.name) { paidBy.value = d.name; paidBy.readOnly = true; }
+      say(`${who} paid for ${d.seats} ${d.seats === 1 ? "seat" : "seats"}. <b>${d.left} ${d.left === 1 ? "is" : "are"} left to register.</b>${d.used ? ` ${d.used} already registered.` : ""}`);
+      if (d.left < 2) { groupOpt.closest("label").hidden = true; groupOpt.disabled = true; pick(false); }
+      else pick(true);
+    }).catch(() => say("We couldn't check your group's seats. Please refresh the page.", true));
   });
 
   // Submit handling for every NABME form

@@ -908,6 +908,8 @@ html.motion-off .strip__set[aria-hidden] { display: none; }
 /* Group registration note */
 .group-note { margin-top: 18px; padding: 14px 16px; border-left: 3px solid var(--red); background: var(--white); border-radius: 0 var(--r) var(--r) 0; font-size: .95rem; }
 .group-note a { color: var(--red); font-weight: 700; }
+.seat-info { margin: 0 0 22px; padding: 14px 16px; border-left: 3px solid var(--red); background: var(--stone, #f4f1ec); border-radius: 0 var(--r) var(--r) 0; font-size: 1rem; }
+.seat-info.is-bad { background: #fdecee; }
 /* 2026 session cards: five across on wide screens, with headings sized to fit whole words */
 .sessions-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sessions-grid h3 { font-size: clamp(1.05rem, 1.35vw, 1.3rem); }

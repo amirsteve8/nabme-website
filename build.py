@@ -1473,7 +1473,7 @@ def build_summit_paid():
 </div></section>
 
 <section class="section"><div class="wrap" style="max-width:920px">
-  <div class="form-panel form-wrap"><form class="form" data-form="Summit Registrations" data-endpoint="/api/summit-paid"><div class="form-grid">
+  <div class="form-panel form-wrap"><p class="seat-info" data-seat-info hidden></p><form class="form" data-form="Summit Registrations" data-endpoint="/api/summit-paid" data-seats><div class="form-grid">
     {reg_form_grid(prepaid=True)}
   </div><template data-attendee-tpl>{attendee_card()}</template><p class="form-note">NABME matches each registration to its payment. Haven't paid yet? <a href="/summit/register">Register and pay here</a>. Questions: bmecsummit@nabme.org</p><div><button class="btn btn--red" type="submit">Complete my registration {ARROW}</button></div></form>
   {success("Thank you. You're on the list.", "NABME has your registration details and will confirm your payment. Questions? Email bmecsummit@nabme.org.", btn("Back to the Summit", "/summit", "outline"))}</div>
