@@ -363,7 +363,7 @@
     const addBtn = $("[data-add-attendee]", form), total = $("[data-group-total]", form), payTitle = $(".pay-title", form);
     const success = $(".success p", form.closest(".form-wrap"));
     const soloSuccess = success ? success.textContent : "";
-    const MAX = () => +form.dataset.max || 25;
+    const MAX = () => Math.min(+form.dataset.max || 25, 25);   // one form takes 25 people at most, even when a group has more seats left
     const isGroup = () => $('input[name="reg_type"]:checked', form)?.value === "group";
     const usd = (n) => "$" + (n * price).toLocaleString("en-US");
     const renumber = () => {
@@ -377,7 +377,7 @@
       });
       const n = cards.length;
       addBtn.disabled = n >= MAX();
-      addBtn.textContent = n >= MAX() ? (form.dataset.max ? `Your group has ${MAX()} paid ${MAX() === 1 ? "seat" : "seats"} left` : `Groups are limited to ${MAX()} people`) : "+ Add another attendee";
+      addBtn.textContent = n >= MAX() ? (+form.dataset.max <= 25 ? `Your group has ${MAX()} paid ${MAX() === 1 ? "seat" : "seats"} left` : form.dataset.max ? `That's the most for one form. Submit these ${MAX()}, then open your link again for the rest` : `Groups are limited to ${MAX()} people`) : "+ Add another attendee";
       if (total) total.innerHTML = `${n} attendees × ${usd(1)} = <b>${usd(n)}</b>`;
       if (payTitle) payTitle.textContent = isGroup() ? `Pay ${usd(n)} to register all ${n} attendees` : `Pay ${usd(1)} to complete your registration`;
       if (success && form.dataset.pay) success.textContent = isGroup() ? `Your payment of ${usd(n)} is complete and all ${n} attendees are registered. PayPal is emailing your receipt, and each attendee will get Summit updates by email.` : soloSuccess;
@@ -463,7 +463,7 @@
       const result = await sendForm(form, form.dataset.form || "Contact Messages");
       if (btn) { btn.disabled = false; btn.innerHTML = label; }
       if (!result.ok) {
-        note.textContent = (result.error ? result.error + " " : "We couldn't send this. ") + "Please try again, or email info@nabme.org.";
+        note.textContent = /@nabme\.org/.test(result.error || "") ? result.error : (result.error ? result.error + " " : "We couldn't send this. ") + (/try again/i.test(result.error || "") ? "" : "Please try again, or email info@nabme.org.");
         return;
       }
       const saveKey = form.closest("[data-save]")?.dataset.save;

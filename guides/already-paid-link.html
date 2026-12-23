@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Already-paid Summit link</title>
+<meta name="claude:search" content="A short guide to the Capital Summit sign-up link for people whose registration is already paid. Shows how a group's seat limit works with a small interactive seat map, which link to send, how to set up a group, what people fill out, and a message to copy. Red, black and warm paper look. Also: how-to, instructions, group registration explainer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f6f2,#171817);--ink:light-dark(#1b1c1b,#f4f3ee);--soft:light-dark(#585a56,#b9bcb5);--line:light-dark(#d7d7d0,#3a3c3a);--stone:light-dark(#ecebe5,#232523);--red:#c51f36;--hot:light-dark(#c51f36,#f36070);--card:light-dark(#fff,#232523)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(36px,6vw,72px) max(5vw,18px)}.in{max-width:1120px;margin:auto}
+.top{background:var(--red);color:#fff}.top .in,.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(24px,4vw,56px);align-items:center}
+.two{align-items:start}
+h1{font-size:clamp(34px,5.4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.025em;margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(25px,3.2vw,34px);line-height:1.12;font-weight:800;letter-spacing:-.02em;margin:0 0 20px;text-wrap:balance}
+h3{font-size:19px;line-height:1.3;margin:0 0 6px}
+p{margin:0 0 14px;max-width:64ch}p:last-child{margin-bottom:0}
+.demo{background:#fff;color:#1b1c1b;border-radius:6px;padding:22px}
+.demo small{display:block;color:#585a56;font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;font-weight:600}
+.step{display:flex;align-items:center;gap:6px}.step b{min-width:34px;text-align:center;font-size:21px}
+button{font:600 16px Inter,system-ui,sans-serif;min-width:44px;min-height:44px;border-radius:4px;border:1px solid #1b1c1b;background:#fff;color:#1b1c1b;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}button:focus-visible{outline:3px solid #f36070;outline-offset:2px}
+#seats{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:16px 0}
+#seats i{aspect-ratio:1;border-radius:6px 6px 3px 3px;border:2px solid #b9bcb5;border-bottom-width:7px}
+#seats i.on{background:#c51f36;border-color:#9e1c2d}
+#say{font-weight:600;min-height:3.1em;margin:0 0 6px}
+.stone{background:var(--stone)}
+.two>div{border-top:3px solid var(--ink);padding-top:16px}
+.url{font-weight:600;color:var(--hot);overflow-wrap:anywhere}
+ol,ul{margin:0;padding-left:1.25em;max-width:64ch}li{margin-bottom:10px;padding-left:4px}li::marker{font-weight:800;color:var(--hot)}
+#msg{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:22px;white-space:pre-line;margin-bottom:14px;max-width:70ch}
+#copy{background:var(--red);border-color:var(--red);color:#fff;padding:0 22px}
+.note{color:var(--soft);font-size:15px}
+</style></head><body>
+<header class="band top"><div class="in"><div>
+<h1>A sign-up link for people who already paid</h1>
+<p>For the Black Male Educator Capital Summit, February 11–13, 2027. People add their details without paying again, and they show up in Airtable.</p>
+<p>Each group gets its own link, which only registers as many people as the group paid for.</p></div>
+<div class="demo" aria-label="Example of the seat limit">
+<div class="row">Seats paid<span class="step"><button id="s-" aria-label="Fewer seats paid">−</button><b id="sn"></b><button id="s+" aria-label="More seats paid">+</button></span></div>
+<div class="row">People registered<span class="step"><button id="u-" aria-label="Remove a person">−</button><b id="un"></b><button id="u+" aria-label="Register a person">+</button></span></div>
+<div id="seats" aria-hidden="true"></div><p id="say" aria-live="polite"></p><small>Example only. Nothing here is saved.</small></div>
+</div></header>
+<main>
+<section class="band"><div class="in"><h2>Which link to send</h2><div class="two">
+<div><h3>One person who already paid</h3><p class="url">nabme.org/summit/register/paid</p><p>Registers one person at a time. It has no overall limit, so send it only to people whose payment you know about.</p></div>
+<div><h3>A group that already paid</h3><p class="url">The group’s own link from Airtable</p><p>Shows the group’s name and how many seats are left. The group can register everyone at once or a few at a time.</p></div>
+<div><h3>Anyone who hasn’t paid</h3><p class="url">nabme.org/summit/register</p><p>The regular page, where people register and pay online, alone or as a group.</p></div>
+</div></div></section>
+<section class="band stone"><div class="in"><div class="two">
+<div><h2>Set up a group’s link</h2><ol><li>In Airtable, open the <b>Group Links</b> table and add a row.</li><li>Enter the group’s name and the number of <b>Seats paid</b>.</li><li>Copy <b>Link to send</b> from that row and send it to the group.</li></ol><p>If the group pays for more seats later, raise the number. The link stays the same.</p></div>
+<div><h2>After they sign up</h2><ol><li>Each person gets a row in <b>Summit Registrations</b>, marked “Verify payment.”</li><li>Match them to their payment, then change the status to “Paid.”</li></ol><p>They’re also added to the Summit email list. Once every seat is used, the link refuses more sign-ups.</p></div>
+</div></div></section>
+<section class="band"><div class="in"><h2>What people fill out</h2><div class="two">
+<div><h3>For each person attending</h3><ul><li>Name, email and role</li><li>Which Summit days they’ll attend</li><li>T-shirt size</li><li>Dietary and accessibility needs, if any</li></ul></div>
+<div><h3>About the group and payment</h3><ul><li>A contact person’s name, email and city</li><li>School or organization</li><li>Who paid (filled in already on a group link)</li><li>Payment details, if they have them</li></ul></div>
+</div><p class="note" style="margin-top:20px">Everyone in a group needs their own email address. One form takes 2 to 25 people, so a larger group fills it out more than once.</p></div></section>
+<section class="band stone"><div class="in"><h2>Message to send a group</h2>
+<div id="msg">Thank you for registering your group for the Black Male Educator Capital Summit, February 11–13, 2027. Your payment covers [number] people.
+
+Please use this link to add each person’s details: [paste the group’s link]
+
+You won’t be asked to pay again. For each person, have their name, email, role, T-shirt size and the days they’ll attend. You can add everyone at once or come back to the same link later.
+
+Questions? Email bmecsummit@nabme.org.</div>
+<button id="copy">Copy message</button></div></section>
+</main>
+<script>{
+const $=i=>document.getElementById(i);
+const start=d=>{let s=d.s??6,u=d.u??4;
+const draw=()=>{$('sn').textContent=s;$('un').textContent=u;$('seats').innerHTML=Array.from({length:s},(_,i)=>`<i class="${i<u?'on':''}"></i>`).join('');
+const l=s-u;$('say').textContent=l?`${l} ${l===1?'seat is':'seats are'} left to register.`:'All paid seats are registered. The link won’t take anyone else.';
+$('s-').disabled=s<=1||s<=u;$('s+').disabled=s>=12;$('u-').disabled=u<=0;$('u+').disabled=u>=s};
+$('s-').onclick=()=>{s--;draw()};$('s+').onclick=()=>{s++;draw()};$('u-').onclick=()=>{u--;draw()};$('u+').onclick=()=>{u++;draw()};
+window.claude?.hot?.snapshot?.(()=>({s,u}));draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('msg').textContent);$('copy').textContent='Copied'}catch{const r=document.createRange();r.selectNodeContents($('msg'));const g=getSelection();g.removeAllRanges();g.addRange(r);$('copy').textContent='Selected. Press copy'}setTimeout(()=>$('copy').textContent='Copy message',2500)};
+}</script></body></html>

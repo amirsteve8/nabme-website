@@ -25,6 +25,13 @@ async function groupId(name) {
   return g.id;
 }
 
+// Adds a group's contact, then every attendee at once, so a big group or a slow MailerLite can't time the form out
+export async function subscribeGroup(tableName, form, list) {
+  await subscribe(tableName, form);
+  const get = (k) => (form.get(k) || "").toString().trim();
+  await Promise.all(list.map((a) => subscribe(tableName, { name: a.name, email: a.email, org: get("org"), city: get("city") })));
+}
+
 // form can be the submitted FormData or a plain object such as one group attendee
 export async function subscribe(tableName, data) {
   const form = typeof data?.get === "function" ? data : { get: (k) => data?.[k] ?? null };

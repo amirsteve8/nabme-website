@@ -46,33 +46,41 @@ export async function deleteRecords(tableName, ids) {
   }
 }
 
-// True when a row already has this value. A column that doesn't exist yet counts as no match.
-// Fetches one row by its record id, or null. Used for group links (record ids are long and random, so they work as the link code).
+const quote = (v) => `'${String(v).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+
+// Fetches one row by its record id (record ids are long and random, so they work as the group link code).
+// Returns its fields, null if there is no such row, or undefined if Airtable can't be read right now.
 export async function getRecord(tableName, id) {
   if (!/^rec[A-Za-z0-9]{14}$/.test(id)) return null;
   const token = process.env.AIRTABLE_TOKEN, base = process.env.AIRTABLE_BASE_ID;
-  const res = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(tableName)}/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) return null;
+  const res = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(tableName)}/${id}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+  if (!res) return undefined;
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) { console.error("Airtable read failed", tableName, res.status); return undefined; }
   return (await res.json()).fields || {};
 }
 
-// Counts rows where a column equals a value (paged, 100 at a time). Returns null if Airtable can't be read.
-export async function countRecords(tableName, column, value) {
+// Lists the fields of every row where a column equals a value, ignoring case (paged, 100 at a time).
+// Returns [] if the column doesn't exist yet, or null if Airtable can't be read.
+export async function findRecords(tableName, column, value, fields = [column]) {
   const token = process.env.AIRTABLE_TOKEN, base = process.env.AIRTABLE_BASE_ID;
-  let n = 0, offset = "";
+  const rows = [];
+  let offset = "";
   do {
-    const q = new URLSearchParams({ filterByFormula: `{${column}}='${value}'`, pageSize: "100", "fields[]": column });
+    const q = new URLSearchParams({ filterByFormula: `LOWER({${column}})=${quote(String(value).toLowerCase())}`, pageSize: "100" });
+    for (const f of fields) q.append("fields[]", f);
     if (offset) q.set("offset", offset);
-    const res = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(tableName)}?${q}`, { headers: { Authorization: `Bearer ${token}` } });
-    if (res.status === 422) return 0;   // the column doesn't exist yet, so nothing has used a link
-    if (!res.ok) return null;
+    const res = await fetch(`https://api.airtable.com/v0/${base}/${encodeURIComponent(tableName)}?${q}`, { headers: { Authorization: `Bearer ${token}` } }).catch(() => null);
+    if (res?.status === 422) return [];
+    if (!res?.ok) { console.error("Airtable read failed", tableName, res?.status); return null; }
     const data = await res.json();
-    n += (data.records || []).length;
+    rows.push(...(data.records || []).map((r) => r.fields || {}));
     offset = data.offset || "";
   } while (offset);
-  return n;
+  return rows;
 }
 
+// True when a row already has this value. A column that doesn't exist yet counts as no match.
 export async function hasRecord(tableName, column, value) {
   const token = process.env.AIRTABLE_TOKEN, base = process.env.AIRTABLE_BASE_ID;
   const q = new URLSearchParams({ filterByFormula: `{${column}}='${value}'`, maxRecords: "1" });

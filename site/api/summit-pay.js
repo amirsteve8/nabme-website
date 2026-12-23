@@ -6,7 +6,7 @@
 //   POST _action=capture -> takes the payment, confirms it, then saves the registration(s)
 import { TABLES } from "./_schema.js";
 import { saveRecords, deleteRecords, hasRecord } from "./_airtable.js";
-import { subscribe } from "./_mailerlite.js";
+import { subscribe, subscribeGroup } from "./_mailerlite.js";
 
 const TABLE = "Summit Registrations";
 const PRICE = 100, CURRENCY = "USD", MARKER = "nabme-summit-2027";
@@ -106,7 +106,8 @@ async function refund(cap, token) {
   return res.ok;
 }
 
-// Saves every row (10 per request, each batch retried) or none: a partly saved group is removed again
+// Saves every row (10 per request, each batch retried) or none: a partly saved group is removed again.
+// Returns the new row ids, or false.
 export async function saveAll(rows) {
   const ids = [];
   for (let i = 0; i < rows.length; i += 10) {
@@ -117,7 +118,7 @@ export async function saveAll(rows) {
     }
     if (!done) { if (ids.length) await deleteRecords(TABLE, ids).catch(() => {}); return false; }
   }
-  return true;
+  return ids;
 }
 
 async function captureAndSave(form, order) {
@@ -145,10 +146,8 @@ async function captureAndSave(form, order) {
 
   const rows = order.group ? groupRows(form, cap, paid, order.list) : [soloRow(form, cap, paid)];
   if (await saveAll(rows)) {
-    if (order.group) {
-      await subscribe(TABLE, form);   // the group contact
-      for (const a of order.list) await subscribe(TABLE, { name: a.name, email: a.email, org: val(form, "org"), city: val(form, "city") });
-    } else await subscribe(TABLE, form);
+    if (order.group) await subscribeGroup(TABLE, form, order.list);
+    else await subscribe(TABLE, form);
     return json({ ok: true, people: order.people });
   }
   // Paid but couldn't be recorded: give the money back rather than keep a payment with no registration
